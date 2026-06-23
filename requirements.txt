@@ -1,0 +1,8 @@
+langchain
+langchain-community
+langchain-text-splitters
+#langchain-openai
+langchain-chroma
+python-dotenv
+pymupdf
+google-genai    # usign the google-genai api to embed the chunks as it is free

@@ -1,0 +1,35 @@
+def store_vectors(chunks, persist_directory="db/chroma_db") :
+    """This function creates a chroma db and handles API rate limits."""
+    print("Initializing Local LM Studio Embeddings Model...")
+
+    embedding_model = OpenAIEmbeddings(
+        base_url="http://localhost:1234/v1",  # Matches the port shown in your server settings
+        api_key="lm-studio", 
+        model="text-embedding-nomic-embed-text-v1.5@q8_0"  # Exact name from your screen
+    )
+
+    # ◄--- FIX 2: We use the base Chroma() class. 
+    # This creates an EMPTY database folder and waits. It sends 0 chunks to Google.
+    vector_store = Chroma(
+        # Notice we do NOT pass 'documents=chunks' here anymore.
+        embedding_function=embedding_model, # ◄--- FIX 3: Base Chroma() uses 'embedding_function'
+        persist_directory=persist_directory,
+        collection_metadata={"hnsw:space": "cosine"}   
+    )
+
+    batch_size = 80 
+    
+    # ◄--- FIX 4: Because the database is empty and waiting, the script easily 
+    # reaches this loop and sends the chunks in safe, timed batches.
+    for i in range(0, len(chunks), batch_size):
+        batch = chunks[i : i + batch_size]
+        print(f"Processing batch {i} to {min(i + batch_size, len(chunks))}...")
+        
+        vector_store.add_documents(documents=batch)
+        
+        if i + batch_size < len(chunks):
+            print("Batch complete. Waiting 60 seconds to respect Google API rate limits...")
+            time.sleep(60)
+
+    print("\nFinished creating the vector store....")
+    return vector_store
